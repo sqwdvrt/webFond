@@ -3,7 +3,8 @@
 import { personalDataConsentPublication } from "@/content/legal";
 import { donationOfferPublication } from "@/content/donation-offer";
 
-import { useId, useState } from "react";
+import Link from "next/link";
+import { useId, useRef, useState } from "react";
 
 import {
   attachDonationMarker,
@@ -87,11 +88,22 @@ export function DonationForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsNewAttempt, setNeedsNewAttempt] = useState(false);
-  const [projectSlug, setProjectSlug] = useState(() =>
-    projects.some((project) => project.slug === initialProjectSlug)
-      ? initialProjectSlug
-      : "",
-  );
+  const [projectSlug, setProjectSlug] = useState(initialProjectSlug);
+  const amountInput = useRef<HTMLInputElement>(null);
+  const amountRoubles = readSelectedAmount(selectedPreset, otherAmount);
+  const project = projects.find((item) => item.slug === projectSlug);
+
+  if (projectSlug && !project) {
+    return (
+      <div className="status-note" role="alert">
+        <p>Выбранный сбор недоступен. Выберите другой проект или поддержите фонд в целом.</p>
+        <p className="quiet-row">
+          <Link href="/projects">Посмотреть проекты</Link>
+          <Link href="/help">Поддержать фонд в целом</Link>
+        </p>
+      </div>
+    );
+  }
 
   const storageDependencies = (): PaymentAttemptStorageDependencies => ({
     storage: storage ?? window.sessionStorage,
@@ -100,8 +112,9 @@ export function DonationForm({
   });
 
   async function submit(forceNew: boolean) {
-    const amountRoubles = readSelectedAmount(selectedPreset, otherAmount);
+    if (pending) return;
     if (amountRoubles === null) {
+      amountInput.current?.focus();
       setError("Укажите сумму от 100 до 100 000 рублей.");
       return;
     }
@@ -192,9 +205,13 @@ export function DonationForm({
           event.preventDefault();
           void submit(false);
         }}
+        onChange={() => {
+          setError(null);
+          setNeedsNewAttempt(false);
+        }}
         noValidate
       >
-        <fieldset>
+        <fieldset disabled={pending}>
           <legend>Сумма разового пожертвования</legend>
           <div className="amount-grid">
             {PRESET_AMOUNTS.map((amount) => (
@@ -215,6 +232,9 @@ export function DonationForm({
           <label className="other-amount">
             <span>Другая сумма</span>
             <input
+              ref={amountInput}
+              aria-invalid={amountRoubles === null && !!error}
+              aria-describedby={amountRoubles === null && error ? errorId : undefined}
               type="number"
               inputMode="numeric"
               min={100}
@@ -226,12 +246,16 @@ export function DonationForm({
               }}
             />
           </label>
+          {amountRoubles === null && error ? (
+            <p className="donation-error" id={errorId} role="alert">{error}</p>
+          ) : null}
         </fieldset>
 
         {projects.length > 0 ? (
           <label className="other-amount">
             <span>Назначение пожертвования</span>
             <select
+              disabled={pending}
               name="projectSlug"
               onChange={(event) => setProjectSlug(event.target.value)}
               value={projectSlug}
@@ -249,6 +273,7 @@ export function DonationForm({
         <label className="other-amount">
           <span>Email для кассового чека</span>
           <input
+            disabled={pending}
             type="email"
             name="email"
             autoComplete="email"
@@ -264,17 +289,18 @@ export function DonationForm({
 
         <label className="donation-offer">
           <input
+            disabled={pending}
             type="checkbox"
             checked={acceptedPersonalData}
             onChange={(event) => setAcceptedPersonalData(event.target.checked)}
           />
           <span>
             Я даю{" "}
-            <a href="/personal-data-consent">
+            <a href="/personal-data-consent" target="_blank" rel="noopener noreferrer" title="Откроется в новой вкладке">
               согласие на обработку персональных данных
             </a>{" "}
             и ознакомился с{" "}
-            <a href="/privacy">
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" title="Откроется в новой вкладке">
               Политикой Фонда в отношении обработки персональных данных
             </a>
             .
@@ -283,13 +309,14 @@ export function DonationForm({
 
         <label className="donation-offer">
           <input
+            disabled={pending}
             type="checkbox"
             checked={acceptedOffer}
             onChange={(event) => setAcceptedOffer(event.target.checked)}
           />
           <span>
             Принимаю{" "}
-            <a href="/donation-offer">оферту пожертвования</a>
+            <a href="/donation-offer" target="_blank" rel="noopener noreferrer" title="Откроется в новой вкладке">оферту пожертвования</a>
           </span>
         </label>
 
@@ -305,12 +332,18 @@ export function DonationForm({
           />
         </label>
 
-        {error ? (
+        {amountRoubles !== null && error ? (
           <p className="donation-error" id={errorId} role="alert">
             {error}
           </p>
         ) : null}
 
+        {amountRoubles !== null ? (
+          <p className="donation-total" aria-live="polite">
+            К оплате {amountRoubles.toLocaleString("ru-RU")} ₽
+            {project ? ` · ${project.title}` : null}
+          </p>
+        ) : null}
         <button
           className="button button-primary"
           type="submit"

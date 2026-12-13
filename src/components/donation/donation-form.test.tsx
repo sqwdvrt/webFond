@@ -190,7 +190,7 @@ describe("DonationForm", () => {
     expect(payload.projectSlug).toBe("published-project");
   });
 
-  it("falls back to the statutory fund when the initial project slug is unknown", () => {
+  it("blocks donation to an unknown project until the donor chooses another destination", () => {
     render(
       <DonationForm
         initialProjectSlug="missing-project"
@@ -199,8 +199,9 @@ describe("DonationForm", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Назначение пожертвования")).toHaveValue("");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/сбор недоступен/);
+    expect(screen.queryByRole("button", { name: "Оплатить онлайн" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Поддержать фонд в целом" })).toHaveAttribute("href", "/help");
   });
 
   it("requires the offer and a valid custom amount", async () => {
@@ -210,7 +211,13 @@ describe("DonationForm", () => {
     await user.type(screen.getByLabelText("Другая сумма"), "50");
     await user.click(screen.getByRole("button", { name: "Оплатить онлайн" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/оферт|сумм/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/сумм/i);
+    const input = screen.getByLabelText("Другая сумма");
+    expect(input).toHaveFocus();
+    await user.clear(input);
+    await user.type(input, "770");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText(/К оплате 770/)).toBeVisible();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

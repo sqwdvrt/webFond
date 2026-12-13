@@ -100,8 +100,8 @@ export async function renderRequisitesPage(
             </dl>
             {published ? (
               <CopyRequisitesButton
-                label="Скопировать общие реквизиты"
-                successMessage="Общие реквизиты фонда скопированы."
+                label={`Скопировать общие реквизиты · ${published.bankName} ••${published.checkingAccount.slice(-4)}`}
+                successMessage={`Скопированы реквизиты фонда · ${published.bankName} ••${published.checkingAccount.slice(-4)}`}
                 text={formatPublishedRequisitesCopy(published, siteConfig.legal.email)}
               />
             ) : null}

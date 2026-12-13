@@ -41,7 +41,7 @@ describe("ContactForm", () => {
     await user.type(screen.getByLabelText("Сообщение"), "Сохраните это сообщение");
     await user.click(screen.getByRole("checkbox", { name: /согласие на обработку персональных данных/i }));
     await user.click(screen.getByRole("button", { name: "Отправить письмо" }));
-    await screen.findByRole("alert");
+    expect(await screen.findByRole("alert")).toHaveFocus();
     expect(screen.getByLabelText("Имя")).toHaveValue("Анна");
     expect(screen.getByLabelText("Электронная почта")).toHaveValue("anna@example.org");
     expect(screen.getByLabelText("Сообщение")).toHaveValue("Сохраните это сообщение");
@@ -73,8 +73,9 @@ describe("ContactForm", () => {
     await user.click(screen.getByRole("checkbox", { name: /согласие на обработку персональных данных/i }));
     await user.click(screen.getByRole("button", { name: "Отправить письмо" }));
 
+    expect(await screen.findByRole("status")).toHaveFocus();
     expect(
-      await screen.findByRole("status"),
+      screen.getByRole("status"),
     ).toHaveTextContent("Сообщение получили. Ответим на указанную почту.");
   });
 });

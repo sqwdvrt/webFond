@@ -136,6 +136,12 @@ test('contact requires consent and saves current evidence through server action'
   await form.getByLabel('Имя', { exact: true }).fill('Browser smoke');
   await form.getByLabel('Электронная почта', { exact: true }).fill(email);
   await form.getByLabel('Сообщение', { exact: true }).fill('Local automated browser smoke fixture.');
+  const popup = page.waitForEvent('popup');
+  await form.getByRole('link', { name: /политикой/ }).click();
+  const policy = await popup;
+  await expect(policy).toHaveURL(/\/privacy$/);
+  await policy.close();
+  await expect(form.getByLabel('Сообщение', { exact: true })).toHaveValue('Local automated browser smoke fixture.');
   try {
     await form.getByRole('button', { name: 'Отправить письмо' }).click();
     expect(await form.locator('[name="acceptedPersonalData"]').evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
@@ -143,7 +149,9 @@ test('contact requires consent and saves current evidence through server action'
     await form.locator('[name="acceptedPersonalData"]').check();
     const before = Date.now();
     await form.getByRole('button', { name: 'Отправить письмо' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Сообщение получили' })).toBeVisible();
+    const result = page.getByRole('status').filter({ hasText: 'Сообщение получили' });
+    await expect(result).toBeInViewport();
+    await expect(result).toBeFocused();
     const row = await prisma.contactRequest.findFirstOrThrow({ where: { email } });
     expect(row.consentVersion).toBe(personalDataConsentPublication.version);
     expect(row.consentAcceptedAt?.getTime()).toBeGreaterThanOrEqual(before - 1000);
@@ -151,6 +159,15 @@ test('contact requires consent and saves current evidence through server action'
   } finally {
     await prisma.contactRequest.deleteMany({ where: { email } });
   }
+});
+
+test('an unavailable project requires an explicit switch to general donations', async ({ page }) => {
+  await page.goto('http://127.0.0.1:3018/help?project=missing-project');
+  await expect(page.getByRole('alert').filter({ hasText: 'сбор недоступен' })).toBeVisible();
+  await expect(page.locator('.donation-form')).toHaveCount(0);
+  await expect(page.locator('#bank-transfer')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Поддержать фонд в целом' }).click();
+  await expect(page.locator('.donation-form')).toBeVisible();
 });
 
 test('donation validates amount and consent; request remains browser-stubbed', async ({ page }) => {
@@ -177,6 +194,13 @@ test('donation validates amount and consent; request remains browser-stubbed', a
   expect(calls).toBe(0);
   await form.getByRole('checkbox').nth(0).check();
   await form.getByLabel('Email для кассового чека').fill('browser-smoke@example.invalid');
+  const popup = page.waitForEvent('popup');
+  await form.getByRole('link', { name: 'оферту пожертвования' }).click();
+  const offer = await popup;
+  await expect(offer).toHaveURL(/\/donation-offer$/);
+  await offer.close();
+  await expect(form.getByRole('radio', { name: '500 ₽', exact: true })).toBeChecked();
+  await expect(form.getByLabel('Email для кассового чека')).toHaveValue('browser-smoke@example.invalid');
   await submit.click();
   await expect(form.getByRole('alert')).toContainText('примите оферту');
   expect(calls).toBe(0);

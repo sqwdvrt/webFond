@@ -106,7 +106,7 @@ describe("information pages", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("keeps the statutory fund when the help project query is unknown", () => {
+  it("blocks donation to an unknown project until the donor chooses another destination", () => {
     render(
       renderHelpPage({
         paymentsEnabled: () => true,
@@ -115,8 +115,20 @@ describe("information pages", () => {
       }),
     );
 
-    expect(screen.getByLabelText("Назначение пожертвования")).toHaveValue("");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/сбор недоступен/);
+    expect(screen.queryByRole("button", { name: "Оплатить онлайн" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Поддержать фонд в целом" })).toHaveAttribute("href", "/help");
+  });
+
+  it.each([
+    { paymentsEnabled: () => false, initialProjectSlug: "project" },
+    { paymentsEnabled: () => true, initialProjectSlug: "project", projectsFailed: true },
+    { paymentsEnabled: () => true, initialProjectSlug: ["one", "two"] },
+  ])("requires an explicit choice when project payment is unavailable %#", (options) => {
+    render(renderHelpPage(options));
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Поддержать фонд в целом" })).toHaveAttribute("href", "/help");
+    expect(document.getElementById("bank-transfer")).toBeNull();
   });
 
   it("falls back to bank transfer when availability throws", () => {
@@ -178,7 +190,7 @@ describe("information pages", () => {
     );
     expect(screen.queryByText(publishedRequisites.email)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Общие реквизиты фонда", level: 2 })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Скопировать общие реквизиты" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Скопировать общие реквизиты.*Проверенный банк.*0001/ })).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "Разделы реквизитов" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "К общим реквизитам фонда" })).not.toBeInTheDocument();
     expect(document.getElementById("bank-details")!.compareDocumentPosition(document.getElementById("bank-transfer")!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

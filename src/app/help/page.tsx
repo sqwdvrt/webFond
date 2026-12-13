@@ -22,7 +22,8 @@ export const metadata: Metadata = {
 type HelpPageDependencies = {
   paymentsEnabled: () => boolean;
   projects?: Array<{ slug: string; title: string }>;
-  initialProjectSlug?: string;
+  initialProjectSlug?: string | string[];
+  projectsFailed?: boolean;
 };
 
 const defaultDependencies: HelpPageDependencies = {
@@ -32,7 +33,7 @@ const defaultDependencies: HelpPageDependencies = {
 export function renderHelpPage(
   dependencies: Partial<HelpPageDependencies> = {},
 ) {
-  const { paymentsEnabled, projects = [], initialProjectSlug } = {
+  const { paymentsEnabled, projects = [], initialProjectSlug, projectsFailed } = {
     ...defaultDependencies,
     ...dependencies,
   };
@@ -43,6 +44,32 @@ export function renderHelpPage(
     enabled = false;
   }
 
+  if (
+    Array.isArray(initialProjectSlug) ||
+    (initialProjectSlug && (
+      !enabled || projectsFailed || !projects.some(({ slug }) => slug === initialProjectSlug)
+    ))
+  ) {
+    const reason = Array.isArray(initialProjectSlug)
+      ? "В ссылке указано несколько проектов. Выберите один проект."
+      : projectsFailed
+        ? "Не удалось загрузить список проектов. Попробуйте позже."
+        : !enabled
+          ? "Онлайн-оплата временно недоступна. Попробуйте позже."
+          : "Выбранный сбор недоступен. Выберите другой проект или поддержите фонд в целом.";
+    return (
+      <section className="page-section">
+        <div className="container">
+          <h1>Пожертвование на проект недоступно</h1>
+          <p role="alert">{reason}</p>
+          <p className="quiet-row">
+            <Link href="/projects">Посмотреть проекты</Link>
+            <Link href="/help">Поддержать фонд в целом</Link>
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <>
@@ -54,11 +81,12 @@ export function renderHelpPage(
       <section className="page-section">
         <div className="container donation-content">
           <div id="online-donation" className="anchor-target">{enabled ? (
-            <DonationForm initialProjectSlug={initialProjectSlug} projects={projects} />
+            <DonationForm key={initialProjectSlug} initialProjectSlug={initialProjectSlug} projects={projects} />
           ) : <DonationPreview />}</div>
           <section className="bank-transfer-content anchor-target" id="bank-transfer" aria-labelledby="bank-transfer-title">
             <h2 id="bank-transfer-title">Перевод в приложении банка</h2>
             <p>Выберите банковский счёт фонда, откройте QR-код и укажите сумму пожертвования.</p>
+            <p>Перевод по QR-коду идёт на уставную деятельность фонда.{enabled && projects.length > 0 && " Для помощи конкретному проекту используйте онлайн-форму."}</p>
             <BankQrTransfer />
           </section>
         </div>
@@ -87,17 +115,18 @@ export default async function HelpPage({
   searchParams: Promise<{ project?: string | string[] }>;
 }) {
   const params = await searchParams;
-  const initialProjectSlug =
-    typeof params.project === "string" ? params.project : "";
+  const initialProjectSlug = params.project;
+  let projectsFailed = false;
   let projects: Array<{ slug: string; title: string }> = [];
   try {
     projects = await listPublishedProjectDonationOptions();
   } catch {
-    projects = [];
+    projectsFailed = true;
   }
 
   return renderHelpPage({
     initialProjectSlug,
+    projectsFailed,
     projects,
   });
 }

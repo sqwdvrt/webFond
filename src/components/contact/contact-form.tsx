@@ -2,7 +2,7 @@
 
 import { personalDataConsentPublication } from "@/content/legal";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 import type { ContactFormState } from "@/features/contact/submit";
@@ -28,20 +28,30 @@ function SubmitButton() {
 
 export function ContactForm({ action }: ContactFormProps) {
   const [state, formAction] = useActionState(action, initialState);
+  const container = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state.status === "idle") return;
+    const target = container.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      ?? container.current?.querySelector<HTMLElement>('[role="status"], [role="alert"]');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "center", behavior: "instant" });
+  }, [state]);
+
   const values = state.status === "success" ? undefined : state.values;
 
   return (
-    <div className="contact-form" id="contact-form">
+    <div ref={container} className="contact-form" id="contact-form">
       <h2 id="contact-form-title">Написать через сайт</h2>
       <p>Расскажите о ситуации и оставьте электронную почту для ответа. Все поля обязательны.</p>
 
       {state.status === "success" ? (
-        <p className="contact-form-success" role="status">
+        <p className="contact-form-success" tabIndex={-1} role="status">
           {state.message}
         </p>
       ) : null}
       {state.status === "error" ? (
-        <p className="contact-form-error" role="alert">
+        <p className="contact-form-error" tabIndex={-1} role="alert">
           {state.message}
         </p>
       ) : null}
@@ -60,6 +70,7 @@ export function ContactForm({ action }: ContactFormProps) {
             autoComplete="name"
             defaultValue={values?.name ?? ""}
             id="contact-name"
+            minLength={2}
             maxLength={80}
             name="name"
             required
@@ -100,6 +111,7 @@ export function ContactForm({ action }: ContactFormProps) {
             aria-invalid={Boolean(state.errors?.message)}
             defaultValue={values?.message ?? ""}
             id="contact-message"
+            minLength={10}
             maxLength={4000}
             name="message"
             required
@@ -120,7 +132,7 @@ export function ContactForm({ action }: ContactFormProps) {
         <input type="hidden" name="consentVersion" value={personalDataConsentPublication.version} />
         <label className="contact-form-privacy" id="contact-form-privacy">
           <input type="checkbox" name="acceptedPersonalData" required aria-invalid={Boolean(state.errors?.acceptedPersonalData)} aria-describedby={state.errors?.acceptedPersonalData ? "contact-consent-error" : undefined} />
-          <span>Я даю <a href="/personal-data-consent">согласие на обработку персональных данных</a> и ознакомился с <a href="/privacy">политикой конфиденциальности</a>.</span>
+          <span>Я даю <a href="/personal-data-consent" target="_blank" rel="noopener noreferrer" title="Откроется в новой вкладке">согласие на обработку персональных данных</a> и ознакомился с <a href="/privacy" target="_blank" rel="noopener noreferrer" title="Откроется в новой вкладке">политикой конфиденциальности</a>.</span>
         </label>
 
         {state.errors?.acceptedPersonalData ? <p className="contact-form-error" id="contact-consent-error">{state.errors.acceptedPersonalData}</p> : null}

@@ -926,6 +926,7 @@
 }
 
 .contentTableViewport {
+  position: relative;
   border-block: 1px solid var(--line);
   background: var(--surface);
 }

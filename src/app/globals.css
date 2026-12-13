@@ -480,6 +480,8 @@ a {
 .amount-grid input:focus-visible + span { outline: 3px solid var(--surface); outline-offset: 3px; box-shadow: 0 0 0 6px #111111; }
 .other-amount { display: grid; gap: 8px; margin-top: 18px; color: var(--muted); font-size: 14px; }
 .other-amount input, .other-amount select { min-height: 48px; padding: 0 12px; background: var(--warm-white); border: 1px solid var(--line); border-radius: 6px; }
+.donation-form select { min-width: 0; width: 100%; max-width: 100%; }
+.donation-total { margin: 18px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .donation-preview h2 { margin: 0 0 18px; font-size: 24px; font-weight: 700; }
 .donation-offer { display: flex; gap: 10px; align-items: flex-start; margin-top: 22px; }
 .donation-offer input, .contact-form-privacy input { width: 18px; height: 18px; flex: 0 0 18px; margin: 3px 0 0; accent-color: var(--brand); }
@@ -586,6 +588,7 @@ a {
 .contact-form-success { margin: 16px 0 0; color: var(--brand-dark); font-weight: 700; }
 .contact-form .contact-form-error { margin-top: 8px; color: #8a1f11; font-size: 14px; }
 .contact-form .contact-form-success { margin-top: 16px; color: var(--brand-dark); }
+.requisites-copy .button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 .requisites-copy { display: grid; gap: 12px; justify-items: start; }
 .requisites-aside { display: grid; gap: 24px; align-content: start; }
 .requisites-aside .bank-qr-transfer { max-width: none; }

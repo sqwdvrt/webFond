@@ -82,7 +82,7 @@ export function BankQrTransfer({
       <div className="bank-qr-notes">
         <p className="preview-note">
           Перевод по QR является пожертвованием на уставную деятельность и принятием{" "}
-          <a href="/donation-offer">оферты</a>.
+          <a href="/donation-offer" target="_blank" rel="noopener noreferrer" title="Откроется в новой вкладке">оферты</a>.
         </p>
       </div>
     </section>
